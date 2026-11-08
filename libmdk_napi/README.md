@@ -9,7 +9,8 @@
 - 广泛的编码格式、协议、容器格式支持(通过 FFmpeg)
 - 硬件解码和 0 拷贝高性能渲染
 - HDR 直通
-- 杜比视界渲染，包括 profile 5
+- HDR gain map
+- 杜比视界解码渲染，包括 profile 5, profile 7 FEL
 - 标准透明视频解码和渲染，包括 vp8、vp9、hevc alpha
 - 字幕渲染: 带样式文本字幕ass、srt，bitmap字幕如pgs等。支持系统字体，亦可通过`setGlobalOption('subtitle.fonts.file', uri);`设置默认字体路径
 
