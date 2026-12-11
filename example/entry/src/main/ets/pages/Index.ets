@@ -20,6 +20,7 @@ struct Index {
   private controller: MdkPlayerController = new MdkPlayerController();
   private progressTimer: number = -1;
   @State isPlaying: boolean = false;
+  @State vulkanRenderer: boolean = false;
   @State currentPos: number = 0;
   @State duration: number = 0;
   @State isSeeking: boolean = false;
@@ -169,7 +170,6 @@ struct Index {
             controller: this.controller,
             playerBgColor: Color.Green,
           })
-            //.backgroundColor(Color.Green)
             .width('100%')
             .height('100%')
             .border({ width: 1, color: Color.White, style: BorderStyle.Solid })
@@ -198,6 +198,15 @@ struct Index {
 
       Scroll() {
         Column({ space: 0 }) {
+
+      Row({ space: 8 }) {
+        Text(this.vulkanRenderer ? 'Vulkan' : 'OpenGL').fontColor(Color.White)
+        Toggle({ type: ToggleType.Switch, isOn: this.vulkanRenderer })
+          .onChange((enabled: boolean) => {
+            this.controller.setVulkanRenderer(enabled);
+            this.vulkanRenderer = enabled;
+          })
+      }.width('100%').justifyContent(FlexAlign.Center)
 
       // Progress bar
       Column({ space: 4 }) {

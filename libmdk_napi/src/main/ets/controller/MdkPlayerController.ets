@@ -111,6 +111,11 @@ export class MdkPlayerController {
     return nativeModule.isPlaying(this.playerId);
   }
 
+  // Switch the video renderer. OpenGL is the default.
+  setVulkanRenderer(enabled: boolean): void {
+    nativeModule.setVulkanRenderer(this.playerId, enabled);
+  }
+
   setVideoSurfaceSize(width: number, height: number): void {
     nativeModule.setVideoSurfaceSize(this.playerId, width, height);
   }

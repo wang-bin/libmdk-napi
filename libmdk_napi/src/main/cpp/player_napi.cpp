@@ -7,7 +7,9 @@
 #include <ace/xcomponent/native_interface_xcomponent.h>
 #include <napi/native_api.h>
 
+#include <vulkan/vulkan.h>
 #include "mdk/Player.h"
+#include "mdk/RenderAPI.h"
 #include "global_napi.h"
 #include "media_info_napi.h"
 
@@ -32,6 +34,9 @@ struct OneShotData { napi_threadsafe_function tsfn; int64_t value; };
 struct PlayerContext {
     unique_ptr<Player> player;
     void* window = nullptr;
+    int width = 0;
+    int height = 0;
+    bool vulkan = false;
     // Per-player JS callback threadsafe functions (nullptr = not registered).
     napi_threadsafe_function stateChangedTsfn  = nullptr;
     napi_threadsafe_function mediaStatusTsfn   = nullptr;
@@ -111,6 +116,12 @@ void OnSurfaceCreated(OH_NativeXComponent* component, void* window)
     OH_NativeXComponent_GetXComponentSize(component, window, &width, &height);
     lockFor(IdOf(component), [=](PlayerContext& ctx) {
         ctx.window = window;
+        ctx.width = (int)width;
+        ctx.height = (int)height;
+        if (ctx.vulkan) {
+            VulkanRenderAPI api{};
+            ctx.player->setRenderAPI(&api, window);
+        }
         ctx.player->updateNativeSurface(window, (int)width, (int)height);
         //ctx.player->set(ColorSpaceUnknown, window); // hdr passthrough
     });
@@ -121,6 +132,8 @@ void OnSurfaceChanged(OH_NativeXComponent* component, void* window)
     uint64_t width = 0, height = 0;
     OH_NativeXComponent_GetXComponentSize(component, window, &width, &height);
     lockFind(IdOf(component), [=](PlayerContext& ctx) {
+        ctx.width = (int)width;
+        ctx.height = (int)height;
         ctx.player->updateNativeSurface(ctx.window, (int)width, (int)height);
     });
 }
@@ -131,6 +144,32 @@ void OnSurfaceDestroyed(OH_NativeXComponent* component, void* /*window*/)
         ctx.window = nullptr;
         ctx.player->updateNativeSurface(nullptr, 0, 0);
     });
+}
+
+napi_value SetVulkanRenderer(napi_env env, napi_callback_info info)
+{
+    size_t argc = 2; napi_value args[2];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    bool vulkan = false;
+    napi_get_value_bool(env, args[1], &vulkan);
+    lockFor(ToString(env, args[0]), [=](PlayerContext& ctx) {
+        if (ctx.vulkan == vulkan)
+            return;
+        ctx.vulkan = vulkan;
+        if (!ctx.window)
+            return;
+        ctx.player->resizeSurface(-1, -1);
+        ctx.player->updateNativeSurface(nullptr, 0, 0);
+        if (vulkan) {
+            VulkanRenderAPI api{};
+            ctx.player->setRenderAPI(&api, ctx.window);
+        } else {
+            GLRenderAPI api{};
+            ctx.player->setRenderAPI(&api, ctx.window);
+        }
+        ctx.player->updateNativeSurface(ctx.window, ctx.width, ctx.height);
+    });
+    return Undefined(env);
 }
 
 napi_value SetVideoSurfaceSize(napi_env env, napi_callback_info info)
@@ -783,6 +822,7 @@ napi_value Init(napi_env env, napi_value exports)
         {"getMediaStatus", nullptr, GetMediaStatus, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"getMediaInfo", nullptr, GetMediaInfo, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"isPlaying", nullptr, IsPlaying, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"setVulkanRenderer", nullptr, SetVulkanRenderer, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setVideoSurfaceSize", nullptr, SetVideoSurfaceSize, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"version", nullptr, Version, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setGlobalOptionString", nullptr, SetGlobalOptionString, nullptr, nullptr, nullptr, napi_default, nullptr},

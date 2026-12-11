@@ -180,6 +180,7 @@ export interface NativeMdkPlayerModule {
   getMediaStatus: (playerId: string) => MediaStatus;
   getMediaInfo: (playerId: string) => MediaInfo;
   isPlaying: (playerId: string) => boolean;
+  setVulkanRenderer: (playerId: string, enabled: boolean) => void;
   setVideoSurfaceSize: (playerId: string, width: number, height: number) => void;
   version: () => number;
   setGlobalOptionString: (key: string, value: string) => void;
