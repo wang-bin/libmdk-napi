@@ -7,7 +7,7 @@
 ## 功能
 - 基础播放能力
 - 广泛的编码格式、协议、容器格式支持(通过 FFmpeg)
-- 硬件解码和 0 拷贝高性能渲染
+- 硬件解码和 0 拷贝高性能渲染, 支持 OpenGL、Vulkan
 - HDR 直通
 - HDR gain map
 - 杜比视界解码渲染，包括 profile 5, profile 7 FEL
